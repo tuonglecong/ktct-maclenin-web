@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#eef3fb">
+  <meta name="description" content="Học và thi thử 560 câu trắc nghiệm Kinh tế chính trị Mác – Lênin: đáp án, giải thích, thi thử 40 câu trong 60 phút theo chương hoặc ngẫu nhiên.">
+  <title>Ôn thi Kinh tế chính trị Mác – Lênin · 560 câu trắc nghiệm</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230a6cff'/%3E%3Cstop offset='1' stop-color='%235b5bf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Cpath d='M17 19c5-2.5 10-2.5 15 0 5-2.5 10-2.5 15 0v26c-5-2.5-10-2.5-15 0-5-2.5-10-2.5-15 0V19z' fill='none' stroke='%23fff' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M32 19v26' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#chuong-1">Bỏ qua mục lục, vào học</a>
+
+  <div class="backdrop" aria-hidden="true">
+    <span class="blob blob-1"></span>
+    <span class="blob blob-2"></span>
+    <span class="blob blob-3"></span>
+    <span class="blob blob-4"></span>
+  </div>
+  <div class="readbar" aria-hidden="true"><span id="readbarFill"></span></div>
+
+  <div class="app">
+    <aside class="sidebar glass" id="sidebar" aria-label="Mục lục và tiến độ">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a2 2 0 0 1 2 2v15a1.5 1.5 0 0 0-1.5-1.5H4.5A2.5 2.5 0 0 1 2 16V5.5Z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H14a2 2 0 0 0-2 2v15a1.5 1.5 0 0 1 1.5-1.5h6A2.5 2.5 0 0 0 22 16V5.5Z"/></svg>
+        </div>
+        <div class="brand-text">
+          <strong>KTCT Mác – Lênin</strong>
+          <span>560 câu · Ôn thi học phần</span>
+        </div>
+      </div>
+
+      <nav class="toc" id="toc" aria-label="Mục lục">
+        <div class="toc-pill" id="tocPill" aria-hidden="true"><span class="toc-pill-in"></span></div>
+        <button type="button" class="toc-item toc-item--test is-active" id="tocThi" data-act="toc" data-target="test" aria-current="true">
+          <span class="toc-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>
+          </span>
+          <span class="toc-label"><strong>Thi thử</strong><small>40 câu · 60 phút</small></span>
+        </button>
+        <div class="toc-sep" aria-hidden="true">Học theo chương</div>
+        <div id="tocChapters" class="toc-chapters"></div>
+      </nav>
+
+      <div class="side-foot">
+        <div class="user-chip" id="userChip" hidden></div>
+        <div class="progress">
+          <div class="progress-top"><span>Tiến độ học</span><strong id="progressText">0/560 câu</strong></div>
+          <div class="progress-track" id="progressBar" role="progressbar" aria-label="Tiến độ học" aria-valuemin="0" aria-valuemax="560" aria-valuenow="0"><span id="progressFill"></span></div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main" id="main">
+      <div id="studyView">
+        <header class="hero glass" id="hero">
+          <div class="hero-copy">
+            <span class="kicker">Ôn thi học phần</span>
+            <h1>Kinh tế chính trị <span>Mác – Lênin</span></h1>
+            <p class="hero-sub">Học trọn bộ <strong>560 câu trắc nghiệm</strong> kèm đáp án &amp; giải thích. Chọn đúng để hoàn thành câu — chọn sai thì cứ chọn tiếp đến khi đúng nhé!</p>
+          </div>
+          <div class="hero-cta">
+            <button class="btn btn-primary" id="heroStudyBtn" type="button" data-act="continue-study">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+              <span id="heroStudyLabel">Bắt đầu học</span>
+            </button>
+            <button class="btn btn-glass" id="heroTestBtn" type="button" data-act="go-setup">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>
+              Thi thử 40 câu
+            </button>
+          </div>
+          <div class="hero-stats">
+            <div class="stat"><strong>560</strong><span>câu hỏi</span></div>
+            <div class="stat"><strong>6</strong><span>chương</span></div>
+            <div class="stat"><strong>40</strong><span>câu / đề</span></div>
+            <div class="stat"><strong>60′</strong><span>mỗi đề thi</span></div>
+            <span class="hero-progress" id="heroProgress">Đã đúng 0/560 câu</span>
+            <span class="hero-greet" id="heroGreet" hidden></span>
+          </div>
+        </header>
+
+        <section id="thi-thu" class="test-setup" aria-label="Thi thử"></section>
+        <section id="studyTools" class="study-tools" aria-label="Tìm kiếm và lọc câu hỏi"></section>
+        <div id="chapters" class="chapters"></div>
+
+        <footer class="page-foot">
+          <p>Biên soạn theo <em>Giáo trình Kinh tế chính trị Mác – Lênin</em> (2021). Đáp án và hướng dẫn giải mang tính chất tham khảo.</p>
+        </footer>
+      </div>
+
+      <section id="testView" class="test-view" hidden aria-label="Thi thử"></section>
+    </main>
+  </div>
+
+  <div class="credit" id="credit">Design bởi <strong>Lê Công Tường</strong> · Điện tử viễn thông K48B</div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog class="dialog" id="modal" aria-labelledby="modalTitle"></dialog>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
