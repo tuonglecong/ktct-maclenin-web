@@ -56,7 +56,7 @@
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
   function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
   function reduceMotion() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
-  function isCompact() { return window.matchMedia('(max-width: 1024px)').matches; }
+  function isCompact() { return window.matchMedia('(max-width: 1126px)').matches; }
 
   function fmtTime(ms) {
     const totalSec = clamp(Math.ceil(ms / 1000), 0, 3600);
@@ -218,7 +218,7 @@
   function buildToc() {
     tocChapters.innerHTML = CHAPTERS.map(c =>
       '<button type="button" class="toc-item" data-act="toc" data-target="c' + c.n + '">' +
-        '<span class="toc-ico" aria-hidden="true">' + c.n + '</span>' +
+        '<span class="toc-ico" aria-hidden="true">0' + c.n + '</span>' +
         '<span class="toc-label"><strong>Chương ' + c.n + '</strong>' +
         '<small data-chsmall="' + c.n + '">' + chTotal[c.n] + ' câu · đúng 0</small></span>' +
       '</button>'
@@ -303,8 +303,6 @@
       const el = studyToolsEl.querySelector('[data-fcount="' + k + '"]');
       if (el) el.textContent = String(c[k]);
     });
-    const resetBtn = studyToolsEl.querySelector('[data-act="reset-progress"]');
-    if (resetBtn) resetBtn.disabled = (c.solved === 0 && c.wrong === 0);
   }
 
   function renderStudyTools() {
@@ -324,7 +322,6 @@
           '<input id="studySearch" type="search" placeholder="Tìm câu hỏi, từ khóa hoặc số câu (vd: 45, thặng dư)..." value="' + esc(state.studyQuery) + '" aria-label="Tìm kiếm câu hỏi">' +
           '<button type="button" class="search-clear" id="studySearchClear" data-act="clear-search" aria-label="Xóa tìm kiếm"' + (state.studyQuery ? '' : ' hidden') + '>' + IC.x + '</button>' +
         '</div>' +
-        '<button type="button" class="btn btn-glass btn-sm tools-reset" data-act="reset-progress"' + (c.solved === 0 && c.wrong === 0 ? ' disabled' : '') + '>Đặt lại tiến độ</button>' +
       '</div>' +
       '<div class="tools-bot">' +
         '<div class="filter-pills" role="group" aria-label="Lọc theo trạng thái">' +
@@ -396,21 +393,121 @@
     updateReadbar();
   }
 
-  async function onResetProgress() {
-    const ok = await confirmDialog({
-      title: 'Đặt lại toàn bộ tiến độ học?',
-      text: 'Tất cả trạng thái đã đúng và thử lại của ' + TOTAL + ' câu sẽ được xóa để bạn ôn lại từ đầu. Bài thi thử không bị ảnh hưởng.',
-      confirmText: 'Đặt lại',
-      cancelText: 'Giữ lại',
-      danger: true
+  function showModalEl(dlg) {
+    try {
+      if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); }
+      else dlg.setAttribute('open', '');
+    } catch (e) { dlg.setAttribute('open', ''); }
+  }
+  function closeModalEl(dlg) {
+    try {
+      if (dlg.open && typeof dlg.close === 'function') dlg.close();
+      else dlg.removeAttribute('open');
+    } catch (e) { /* bỏ qua */ }
+    dlg.oncancel = null;
+  }
+
+  function chapterProgressCounts(n) {
+    let total = 0, solved = 0, retry = 0;
+    DATA.forEach(q => {
+      if (q.chapter !== n) return;
+      total++;
+      if (state.progress.solved[q.id]) solved++;
+      else if ((state.progress.wrong[q.id] || []).length) retry++;
     });
-    if (!ok) return;
-    state.progress = { solved: {}, wrong: {} };
+    return { total: total, solved: solved, retry: retry, touched: solved + retry };
+  }
+
+  function doChapterReset(n) {
+    const ch = CH.get(n);
+    if (!ch) return;
+    const before = chapterProgressCounts(n);
+    DATA.forEach(q => {
+      if (q.chapter !== n) return;
+      delete state.progress.solved[q.id];
+      delete state.progress.wrong[q.id];
+    });
     persistProgress();
     renderChapters();
     updateProgressUi();
     applyStudyFilter();
-    showToast('Đã đặt lại tiến độ học về 0/' + TOTAL + ' câu.');
+    closeModalEl($('#modal'));
+    showToast('Đã xóa tiến độ Chương ' + n + ' (' + before.touched + ' câu) · các chương khác giữ nguyên.');
+  }
+
+  function chapterResetDialog(confirmCh) {
+    const dlg = $('#modal');
+    const ch = confirmCh ? CH.get(confirmCh) : null;
+    const closeDlg = () => closeModalEl(dlg);
+    if (ch) {
+      const c = chapterProgressCounts(ch.n);
+      const detail = c.solved + ' câu đã đúng' + (c.retry ? ' và ' + c.retry + ' câu đang thử lại' : '');
+      dlg.innerHTML = '<div class="dialog-card" role="document">' +
+        '<h3 id="modalTitle">Xóa tiến độ Chương ' + ch.n + '?</h3>' +
+        '<p>Chỉ tiến độ học của <b>Chương ' + ch.n + ' · ' + esc(ch.short) + '</b> (' + c.total + ' câu) bị xóa: ' + detail + '. Các chương khác, bài thi thử và thông tin đã lưu vẫn giữ nguyên.</p>' +
+        '<div class="reset-confirm-note">Sau khi xóa, các câu trong Chương ' + ch.n + ' sẽ trở về trạng thái “Chưa làm”.</div>' +
+        '<div class="dialog-actions">' +
+          '<button type="button" class="btn btn-glass" data-act="reset-back">Quay lại</button>' +
+          '<button type="button" class="btn btn-danger" data-act="reset-confirm" data-ch="' + ch.n + '">Xóa Chương ' + ch.n + '</button>' +
+        '</div>' +
+      '</div>';
+    } else {
+      const rows = CHAPTERS.map(c => {
+        const cc = chapterProgressCounts(c.n);
+        const meta = cc.touched === 0
+          ? 'Chưa có tiến độ để xóa'
+          : 'Đúng ' + cc.solved + '/' + cc.total + ' câu' + (cc.retry ? ' · thử lại ' + cc.retry + ' câu' : '');
+        return '<button type="button" class="reset-row' + (cc.touched === 0 ? ' is-empty' : '') + '" data-act="reset-pick" data-ch="' + c.n + '"' + (cc.touched === 0 ? ' disabled' : '') + '>' +
+          '<span class="reset-row-num" aria-hidden="true">0' + c.n + '</span>' +
+          '<span class="reset-row-body"><strong>Chương ' + c.n + ' · ' + esc(c.short) + '</strong><small>' + meta + '</small></span>' +
+          '<span class="reset-row-go" aria-hidden="true">' + IC.arrowR + '</span>' +
+        '</button>';
+      }).join('');
+      dlg.innerHTML = '<div class="dialog-card" role="document">' +
+        '<h3 id="modalTitle">Đặt lại tiến độ theo chương</h3>' +
+        '<p>Chọn một chương để xóa tiến độ học của riêng chương đó. Các chương khác, bài thi thử và thông tin cá nhân không bị ảnh hưởng.</p>' +
+        '<div class="reset-list">' + rows + '</div>' +
+        '<div class="dialog-actions">' +
+          '<button type="button" class="btn btn-glass" data-dlg="cancel">Đóng</button>' +
+        '</div>' +
+      '</div>';
+      const cancel = dlg.querySelector('[data-dlg="cancel"]');
+      if (cancel) cancel.addEventListener('click', closeDlg);
+    }
+    dlg.oncancel = (ev) => { ev.preventDefault(); closeDlg(); };
+    showModalEl(dlg);
+    const focusEl = dlg.querySelector(confirmCh ? '[data-act="reset-back"]' : '[data-act="reset-pick"]:not(:disabled)') ||
+      dlg.querySelector('[data-act="reset-pick"]') || dlg.querySelector('[data-dlg="cancel"]');
+    if (focusEl) { try { focusEl.focus({ preventScroll: true }); } catch (e) { /* bỏ qua */ } }
+  }
+
+  function openChapterReset() { chapterResetDialog(null); }
+
+  function feedbackDialog() {
+    const dlg = $('#modal');
+    const zalo = 'https://zalo.me/0925054576';
+    dlg.innerHTML = '<div class="dialog-card" role="document">' +
+      '<h3 id="modalTitle">Góp ý cho mình qua Zalo</h3>' +
+      '<p>Gặp câu hỏi sai, giải thích chưa rõ hay có góp ý gì thêm, bạn nhắn Zalo cho mình nhé. Quét mã QR hoặc bấm nút bên dưới.</p>' +
+      '<div class="fb-qr-wrap">' +
+        '<img class="fb-qr" src="zalo-qr.png" width="168" height="168" alt="Mã QR Zalo 0925 054 576">' +
+        '<div class="fb-info">' +
+          '<span class="fb-kicker">Zalo · Lê Công Tường</span>' +
+          '<a class="fb-phone" href="' + zalo + '" target="_blank" rel="noopener noreferrer">0925 054 576</a>' +
+          '<p class="fb-desc">Mở Zalo, quét mã QR hoặc bấm số điện thoại để nhắn trực tiếp.</p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="dialog-actions">' +
+        '<button type="button" class="btn btn-glass" data-dlg="cancel">Đóng</button>' +
+        '<a class="btn btn-primary" href="' + zalo + '" target="_blank" rel="noopener noreferrer">' + IC.chat + ' Nhắn Zalo ngay</a>' +
+      '</div>' +
+    '</div>';
+    const closeDlg = () => closeModalEl(dlg);
+    dlg.oncancel = (ev) => { ev.preventDefault(); closeDlg(); };
+    const cancel = dlg.querySelector('[data-dlg="cancel"]');
+    if (cancel) cancel.addEventListener('click', closeDlg);
+    showModalEl(dlg);
+    if (cancel) { try { cancel.focus({ preventScroll: true }); } catch (e) { /* bỏ qua */ } }
   }
 
   function profileDialog() {
@@ -1348,7 +1445,7 @@
       if (state.activeKey !== 'test') setActive('test', { animate: !instant });
       return;
     }
-    const line = isCompact() ? 200 : 190;
+    const line = isCompact() ? 176 : 190;
     let active = 'test';
     for (let i = 0; i < CHAPTERS.length; i++) {
       const sec = document.getElementById('chuong-' + CHAPTERS[i].n);
@@ -1384,7 +1481,7 @@
     opts = opts || {};
     const el = key === 'test' ? setupEl : document.getElementById('chuong-' + String(key).slice(1));
     if (!el) return;
-    const gap = isCompact() ? 122 : 16;
+    const gap = isCompact() ? 118 : 24;
     const y = Math.max(0, window.scrollY + el.getBoundingClientRect().top - gap);
     setActive(key, { animate: true });
     lockSpy(1000);
@@ -1408,7 +1505,7 @@
     if (!q) return;
     const card = document.getElementById('q-' + qid);
     if (!card) return;
-    const y = Math.max(0, window.scrollY + card.getBoundingClientRect().top - (isCompact() ? 150 : 86));
+    const y = Math.max(0, window.scrollY + card.getBoundingClientRect().top - (isCompact() ? 132 : 26));
     setActive('c' + q.chapter, { animate: true });
     lockSpy(950);
     window.scrollTo({ top: y, behavior: reduceMotion() ? 'auto' : 'smooth' });
@@ -1611,7 +1708,11 @@
         applyStudyFilter();
         break;
       case 'clear-filters': resetStudyFilters(); break;
-      case 'reset-progress': onResetProgress(); break;
+      case 'reset-open': openChapterReset(); break;
+      case 'reset-pick': chapterResetDialog(Number(el.dataset.ch)); break;
+      case 'reset-back': chapterResetDialog(null); break;
+      case 'reset-confirm': doChapterReset(Number(el.dataset.ch)); break;
+      case 'open-feedback': feedbackDialog(); break;
       case 'edit-profile': profileDialog(); break;
       case 'rev-filter': onRevFilterBtn(el); break;
       case 'rev-toggle-all': onRevToggleAll(el); break;
