@@ -1245,8 +1245,14 @@
           '</div>' +
         '</div>' +
         '<div class="res-stats">' +
-          '<div class="res-stat res-stat--ok"><strong>' + r.correct + '</strong><span>Câu đúng</span></div>' +
-          '<div class="res-stat res-stat--bad"><strong>' + r.wrong + '</strong><span>Câu sai</span></div>' +
+          '<button type="button" class="res-stat res-stat--ok res-stat--link" data-act="rev-jump" data-filter="ok" aria-controls="revList"' + (r.correct === 0 ? ' disabled' : '') + ' aria-label="Xem lại ' + r.correct + ' câu đúng">' +
+            '<strong>' + r.correct + '</strong>' +
+            '<span>Câu đúng' + (r.correct ? ' <em class="res-stat-hint">Xem lại →</em>' : '') + '</span>' +
+          '</button>' +
+          '<button type="button" class="res-stat res-stat--bad res-stat--link" data-act="rev-jump" data-filter="bad" aria-controls="revList"' + (r.wrong === 0 ? ' disabled' : '') + ' aria-label="Xem lại ' + r.wrong + ' câu sai">' +
+            '<strong>' + r.wrong + '</strong>' +
+            '<span>Câu sai' + (r.wrong ? ' <em class="res-stat-hint">Xem lại →</em>' : '') + '</span>' +
+          '</button>' +
           '<div class="res-stat res-stat--blank"><strong>' + r.blank + '</strong><span>Bỏ trống</span></div>' +
           '<div class="res-stat res-stat--time"><strong>' + fmtTime(r.elapsedMs) + '</strong><span>Thời gian làm</span></div>' +
         '</div>' +
@@ -1258,7 +1264,7 @@
       '<div id="postTestWrap">' + renderPostTest() + '</div>' +
       '<section class="review" aria-labelledby="reviewTitle">' +
         '<div class="review-head">' +
-          '<div><h2 id="reviewTitle">Xem lại bài làm</h2><p>Bấm vào từng câu để xem đáp án đúng và giải thích</p></div>' +
+          '<div><h2 id="reviewTitle">Xem lại bài làm</h2><p>Bấm vào “Câu đúng” hoặc “Câu sai” phía trên để lọc nhanh, hoặc bấm từng câu để xem đáp án đúng và giải thích</p></div>' +
           '<div class="review-tools">' +
             '<div class="filter-pills" role="group" aria-label="Lọc câu xem lại">' +
               '<button type="button" class="filter-pill is-active" data-act="rev-filter" data-filter="all" aria-pressed="true">Tất cả <b>' + r.total + '</b></button>' +
@@ -1269,7 +1275,7 @@
             '<button type="button" class="btn btn-glass btn-sm" data-act="rev-toggle-all" data-open="0">Mở tất cả</button>' +
           '</div>' +
         '</div>' +
-        '<div class="rev-list">' + reviewHtml + '</div>' +
+        '<div class="rev-list" id="revList">' + reviewHtml + '</div>' +
       '</section>' +
     '</div>';
   }
@@ -1700,6 +1706,26 @@
     updateReadbar();
   }
 
+  function onRevJump(btn) {
+    const f = btn.dataset.filter;
+    if (f !== 'ok' && f !== 'bad') return;
+    const filterBtn = $('[data-act="rev-filter"][data-filter="' + f + '"]', testView);
+    if (!filterBtn || filterBtn.disabled) return;
+    onRevFilterBtn(filterBtn);
+    const first = $$('.rev-item', testView).filter(it => !it.hidden)[0];
+    if (first) first.open = true;
+    const review = $('.review', testView);
+    if (review) {
+      const y = Math.max(0, window.scrollY + review.getBoundingClientRect().top - (isCompact() ? 132 : 24));
+      window.scrollTo({ top: y, behavior: reduceMotion() ? 'auto' : 'smooth' });
+      review.classList.remove('review-flash');
+      void review.offsetWidth;
+      review.classList.add('review-flash');
+      window.setTimeout(() => review.classList.remove('review-flash'), 1400);
+    }
+    updateReadbar();
+  }
+
   function onRevToggleAll(btn) {
     const open = btn.dataset.open !== '1';
     btn.dataset.open = open ? '1' : '0';
@@ -1750,6 +1776,7 @@
       case 'reset-confirm': doChapterReset(Number(el.dataset.ch)); break;
       case 'open-feedback': feedbackDialog(); break;
       case 'edit-profile': profileDialog(); break;
+      case 'rev-jump': onRevJump(el); break;
       case 'rev-filter': onRevFilterBtn(el); break;
       case 'rev-toggle-all': onRevToggleAll(el); break;
       default: break;

@@ -1447,6 +1447,45 @@ a { color: var(--accent-deep); }
 .res-stat--time { border-left-color: var(--accent); }
 .res-stat--time strong { font-family: var(--mono); font-size: 21px; letter-spacing: 0; color: var(--accent-deep); }
 
+.res-stat--link {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 3px 10px 3px 12px;
+  border: 0;
+  border-left: 2px solid var(--line);
+  border-radius: 0 10px 10px 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.14s ease;
+}
+.res-stat--link.res-stat--ok { border-left-color: var(--ok); }
+.res-stat--link.res-stat--bad { border-left-color: var(--bad); }
+.res-stat--link:hover:not(:disabled) { transform: translateY(-1px); }
+.res-stat--link.res-stat--ok:hover:not(:disabled),
+.res-stat--link.res-stat--ok:focus-visible { background: var(--ok-soft); }
+.res-stat--link.res-stat--bad:hover:not(:disabled),
+.res-stat--link.res-stat--bad:focus-visible { background: var(--bad-soft); }
+.res-stat--link:active:not(:disabled) { transform: translateY(0); }
+.res-stat--link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.res-stat--link:disabled { cursor: default; }
+.res-stat--link:disabled strong { opacity: 0.5; }
+.res-stat em.res-stat-hint {
+  display: inline;
+  margin-left: 4px;
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 750;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+.res-stat--ok .res-stat-hint { color: var(--ok); }
+.res-stat--bad .res-stat-hint { color: var(--bad); }
+
 .result-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
 
 /* Hộp câu hỏi sau khi thi */
@@ -1549,6 +1588,11 @@ a { color: var(--accent-deep); }
 
 /* Xem lại bài làm */
 .review { margin-top: 26px; }
+.review.review-flash .review-head { animation: revFlash 1.35s ease; border-radius: 8px; }
+@keyframes revFlash {
+  0%, 100% { background-color: transparent; }
+  18%, 55% { background-color: var(--accent-soft); }
+}
 .review-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin: 0 0 8px; }
 .review-head h2 { margin: 0; font-size: clamp(21px, 2.8vw, 28px); font-weight: 850; letter-spacing: -0.028em; color: var(--ink); }
 .review-head p { margin: 2px 0 0; font-size: 12.5px; font-weight: 500; color: var(--ink-4); }
@@ -2022,6 +2066,7 @@ details.rev-item[open] .rev-chev { transform: rotate(180deg); }
 @media (max-width: 371px) {
   .brand-text { display: none; }
   .brand { gap: 0; padding: 0; }
+  .res-stat em.res-stat-hint { display: block; margin-left: 0; margin-top: 2px; }
 }
 
 @media (max-width: 350px) {
