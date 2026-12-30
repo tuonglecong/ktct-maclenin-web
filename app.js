@@ -613,7 +613,6 @@
       '</div>' +
       '<p class="q-stem">' + esc(q.stem) + '</p>' +
       '<div class="q-opts" role="group" aria-label="Phương án trả lời câu ' + (idx + 1) + '">' + opts + '</div>' +
-      '<div class="q-explain" tabindex="-1"><b>' + IC.check + ' Giải thích</b><p>' + esc(q.explain) + '</p></div>' +
     '</article>';
   }
 
@@ -671,8 +670,6 @@
       });
       updateStateChip(card, qid);
       updateProgressUi();
-      const exp = $('.q-explain', card);
-      if (exp) { try { exp.focus({ preventScroll: true }); } catch (e) { /* bỏ qua */ } }
     } else {
       const wl = state.progress.wrong[qid] || (state.progress.wrong[qid] = []);
       if (wl.indexOf(opt) === -1) wl.push(opt);

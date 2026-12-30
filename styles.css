@@ -1016,7 +1016,6 @@ a { color: var(--accent-deep); }
   scroll-margin-top: 24px;
 }
 .q-card.q-flash { animation: qFlash 1.8s ease; }
-.q-card.is-solved .q-explain { animation: explainIn 0.4s ease both; }
 @keyframes qFlash {
   0%, 100% { background-color: transparent; }
   15%, 60% { background-color: var(--accent-soft); }
@@ -1132,32 +1131,6 @@ a { color: var(--accent-deep); }
 .opt.is-correct .opt-key { background: var(--ok); color: #fff; }
 .opt.is-correct .mark-v { display: block; color: var(--ok); }
 .q-card.is-solved .opt:not(.is-correct):not(.is-wrong) { opacity: 0.5; }
-
-.q-explain {
-  display: none;
-  margin-top: 12px;
-  padding: 11px 14px;
-  border-left: 3px solid var(--ok);
-  border-radius: 0 8px 8px 0;
-  background: var(--ok-soft);
-  color: #1f3d2e;
-  font-size: 14px;
-  line-height: 1.62;
-}
-.q-explain:focus { outline: none; }
-.q-explain b {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-bottom: 3px;
-  font-size: 10.5px;
-  font-weight: 850;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--ok);
-}
-.q-explain p { margin: 0; overflow-wrap: anywhere; }
-.q-card.is-solved .q-explain { display: block; }
 
 .page-foot { margin: 34px 0 0; padding: 18px 0 40px; border-top: 1px solid var(--line); }
 .page-foot p { margin: 0; font-size: 12.5px; line-height: 1.65; color: var(--ink-4); }
@@ -1989,7 +1962,6 @@ details.rev-item[open] .rev-chev { transform: rotate(180deg); }
   .q-stem { font-size: 15.5px; margin-bottom: 11px; }
   .q-opts { grid-template-columns: 1fr; gap: 7px; }
   .opt { padding: 9px 10px; font-size: 14px; min-height: 42px; }
-  .q-explain { font-size: 13.5px; padding: 10px 12px; }
   .q-state { font-size: 11px; }
   .q-part { font-size: 10px; }
 
