@@ -102,7 +102,7 @@
      ------------------------------------------------------------------------ */
   function loadProgress() {
     const p = store.get(K.progress, null);
-    const out = { solved: {}, wrong: {} };
+    const out = { solved: {}, wrong: {}, last: {} };
     if (!p || typeof p !== 'object') return out;
     DATA.forEach(q => {
       const s = p.solved && p.solved[q.id];
@@ -113,6 +113,13 @@
         if (list.length) out.wrong[q.id] = list;
       }
     });
+    if (p.last && typeof p.last === 'object') {
+      Object.keys(p.last).forEach(k => {
+        const n = Number(k);
+        const q = typeof p.last[k] === 'string' ? qById.get(p.last[k]) : null;
+        if (q && q.chapter === n) out.last[n] = q.id;
+      });
+    }
     return out;
   }
   function loadProfile() {
@@ -427,6 +434,7 @@
       delete state.progress.solved[q.id];
       delete state.progress.wrong[q.id];
     });
+    if (state.progress.last) delete state.progress.last[n];
     persistProgress();
     renderChapters();
     updateProgressUi();
@@ -658,6 +666,8 @@
     if (!q || state.progress.solved[qid] || btn.disabled) return;
     const opt = Number(btn.dataset.opt);
     if (!Number.isInteger(opt) || opt < 0 || opt > 3) return;
+    if (!state.progress.last) state.progress.last = {};
+    state.progress.last[q.chapter] = qid;
 
     if (opt === q.correct) {
       state.progress.solved[qid] = { picked: opt, at: Date.now() };
@@ -1485,16 +1495,33 @@
     window.scrollTo({ top: y, behavior: (opts.instant || reduceMotion()) ? 'instant' : 'smooth' });
   }
 
-  function goStudyAt(key) {
+  function goStudyAt(key, opts) {
+    opts = opts || {};
     state.view = 'study';
     store.set(K.view, 'study');
     studyView.hidden = false;
     testView.hidden = true;
     testView.innerHTML = '';
     renderSetup();
-    if (key) scrollToKey(key);
-    else { window.scrollTo({ top: 0, behavior: 'instant' }); syncActiveFromScroll(true); }
+    if (key) {
+      const canResume = opts.resume !== false && /^c[1-6]$/.test(key);
+      if (!canResume || !resumeChapter(key)) scrollToKey(key);
+    } else { window.scrollTo({ top: 0, behavior: 'instant' }); syncActiveFromScroll(true); }
     updateReadbar();
+  }
+
+  function resumeQidForChapter(n) {
+    const last = state.progress.last && state.progress.last[n];
+    const lastQ = last ? qById.get(last) : null;
+    if (lastQ && lastQ.chapter === n) return lastQ.id;
+    // Dữ liệu cũ chưa có mục "last": lấy câu xa nhất đã làm trong chương (theo thứ tự câu hỏi).
+    let fallback = null;
+    DATA.forEach(q => {
+      if (q.chapter !== n) return;
+      const wrong = state.progress.wrong[q.id];
+      if (state.progress.solved[q.id] || (wrong && wrong.length)) fallback = q.id;
+    });
+    return fallback;
   }
 
   function focusQuestion(qid) {
@@ -1510,6 +1537,17 @@
     void card.offsetWidth;
     card.classList.add('q-flash');
     window.setTimeout(() => card.classList.remove('q-flash'), 2000);
+  }
+
+  function resumeChapter(key) {
+    const qid = resumeQidForChapter(Number(String(key).slice(1)));
+    if (!qid) return false;
+    const card = document.getElementById('q-' + qid);
+    if (!card) return false;
+    const sec = card.closest('.chapter');
+    if (card.hidden || (sec && sec.hidden)) resetStudyFilters();
+    focusQuestion(qid);
+    return true;
   }
 
   function resetStudyFilters() {
@@ -1530,7 +1568,7 @@
     resetStudyFilters();
     const idx = firstUnsolvedIndex();
     if (idx === -1) {
-      if (state.view !== 'study') goStudyAt('c1'); else scrollToKey('c1');
+      if (state.view !== 'study') goStudyAt('c1', { resume: false }); else scrollToKey('c1');
       showToast('Bạn đã đúng toàn bộ ' + TOTAL + ' câu! Tuyệt vời 🎉');
       return;
     }
@@ -1564,6 +1602,7 @@
       return;
     }
     if (state.view === 'result') { goStudyAt(target); return; }
+    if (target !== 'test' && resumeChapter(target)) return;
     scrollToKey(target);
   }
 
