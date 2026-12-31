@@ -1651,6 +1651,295 @@
   }
 
   /* ------------------------------------------------------------------------
+     Hỏi bài — chatbox offline: nhận số câu 1–560 hoặc tìm theo nội dung
+     ------------------------------------------------------------------------ */
+  const QA_GREETING = 'Xin chào! Bạn muốn tôi giải thích câu nào? Hãy gửi cho tôi số câu hoặc câu hỏi mà bạn muốn giải thích.';
+  const QA_STOP = new Set('la gi nao sao ai bao nhieu nay duoc khong hay em nhe ah ak nha oi vay va qua hom'.split(' '));
+  const QA_ASK_PHRASES = [
+    'cho toi hoi', 'cho minh hoi', 'toi muon hoi', 'minh muon hoi', 'toi muon biet', 'minh muon biet',
+    'giai thich', 'giang giai', 'cho biet', 'noi ro', 'trinh bay', 'lam on', 'vui long',
+    'la gi', 'nghia la gi', 'the nao', 'nhu the nao', 'bao nhieu', 'tai sao', 'vi sao', 'o dau', 'dung khong', 'phai khong'
+  ];
+  const QA_ICON_BOT = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>';
+  let qaWidget, qaPanel, qaFab, qaLog, qaInput, qaSend;
+  let qaIndex = null;
+  let qaOpenTimer = 0;
+  let qaEverOpened = false;
+
+  function qaNorm(s) {
+    let x = String(s == null ? '' : s).toLowerCase();
+    if (x.normalize) x = x.normalize('NFD');
+    let out = '';
+    for (let i = 0; i < x.length; i++) {
+      const code = x.charCodeAt(i);
+      if (code >= 0x0300 && code <= 0x036f) continue;
+      out += x[i];
+    }
+    out = out.replace(/đ/g, 'd');
+    return out.replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+
+  function qaTokens(raw) {
+    let n = ' ' + qaNorm(raw) + ' ';
+    for (let i = 0; i < QA_ASK_PHRASES.length; i++) {
+      const phrase = ' ' + QA_ASK_PHRASES[i] + ' ';
+      while (n.indexOf(phrase) >= 0) n = n.replace(phrase, ' ');
+    }
+    const seen = {};
+    const out = [];
+    n.trim().split(' ').forEach(t => {
+      if (t.length < 2 || QA_STOP.has(t) || seen[t]) return;
+      seen[t] = 1;
+      out.push(t);
+    });
+    return out;
+  }
+
+  function qaEnsureIndex() {
+    if (qaIndex) return qaIndex;
+    qaIndex = DATA.map(q => ({
+      q: q,
+      stem: ' ' + qaNorm(q.stem) + ' ',
+      opts: ' ' + q.options.map(qaNorm).join(' ') + ' ',
+      explain: ' ' + qaNorm(q.explain) + ' '
+    }));
+    return qaIndex;
+  }
+
+  function qaParseNumber(raw) {
+    const n = qaNorm(raw);
+    if (!n) return null;
+    // Câu dài (dán nguyên đề) thì đi tìm theo nội dung, tránh hiểu nhầm chữ "câu N" trong đề.
+    if (n.length > 80 || n.split(' ').length > 12) return null;
+    let m = n.match(/(?:^|\s)(?:cau|q)\s*(?:so\s*)?(\d{1,6})(?=\s|$)/);
+    if (m) return Number(m[1]);
+    m = n.match(/^(?:so\s*)?(\d{1,6})(?=\s|$)/);
+    if (m) {
+      const rest = n.slice(m[0].length).trim();
+      const restTokens = rest ? rest.split(' ').filter(t => t.length >= 2 && !QA_STOP.has(t)) : [];
+      if (!rest || restTokens.length <= 3) return Number(m[1]);
+    }
+    return null;
+  }
+
+  function qaIsGreeting(n) {
+    return /^(?:xin\s+)?chao(?:\s+(?:ban|a|nhe|oi|nhieu|ban\s+oi))*$/.test(n) ||
+      /^(?:hello|hi|hey|alo)(?:\s+(?:ban|a|nhe|oi|ban\s+oi))*$/.test(n);
+  }
+
+  function qaIsHelp(n) {
+    return /^(?:help|huong dan(?:\s+(?:su dung|cach dung))?|cach dung|ban la ai|ban lam duoc gi|tro giup|giup(?:\s+(?:toi|minh))?\s+voi|menu)$/.test(n);
+  }
+
+  // Tìm câu gần nhất theo từ khóa (bỏ dấu, không phân biệt hoa thường).
+  function qaSearch(raw) {
+    const tokens = qaTokens(raw);
+    if (!tokens.length) return { tokens: tokens, results: [] };
+    const phrase = tokens.join(' ');
+    const index = qaEnsureIndex();
+    const results = [];
+    for (let k = 0; k < index.length; k++) {
+      const it = index[k];
+      let score = 0;
+      let hits = 0;
+      for (let t = 0; t < tokens.length; t++) {
+        const tok = tokens[t];
+        let hit = false;
+        if (it.stem.indexOf(' ' + tok + ' ') >= 0) { score += 7; hit = true; }
+        else if (tok.length >= 4 && it.stem.indexOf(tok) >= 0) { score += 3; hit = true; }
+        if (it.opts.indexOf(' ' + tok + ' ') >= 0) { score += 4; hit = true; }
+        else if (tok.length >= 4 && it.opts.indexOf(tok) >= 0) { score += 1.5; hit = true; }
+        if (it.explain.indexOf(' ' + tok + ' ') >= 0) { score += 2.5; hit = true; }
+        else if (tok.length >= 4 && it.explain.indexOf(tok) >= 0) { score += 0.8; hit = true; }
+        if (hit) hits++;
+      }
+      if (it.stem.indexOf(phrase) >= 0) score += 15;
+      else if (it.opts.indexOf(phrase) >= 0) score += 10;
+      else if (it.explain.indexOf(phrase) >= 0) score += 6;
+      const coverage = hits / tokens.length;
+      score += coverage * 8;
+      // Bắt buộc khớp phần lớn từ khóa (≥ 60%, trừ truy vấn 1 từ) để tránh trả lời lạc đề.
+      if (score > 0.5 && (tokens.length === 1 || coverage >= 0.6)) results.push({ q: it.q, score: score });
+    }
+    results.sort((a, b) => b.score - a.score || a.q._i - b.q._i);
+    return { tokens: tokens, results: results };
+  }
+
+  function qaChipsHtml(nums, label) {
+    return '<div class="qa-chips">' +
+      (label ? '<span class="qa-suggest-label">' + esc(label) + '</span>' : '') +
+      nums.map(n => '<button type="button" class="qa-chip" data-act="qa-ask" data-q="' + n + '">Câu ' + n + '</button>').join('') +
+    '</div>';
+  }
+
+  function qaGreetingHtml() {
+    return '<p>' + esc(QA_GREETING) + '</p>' + qaChipsHtml([1, 100, 500]);
+  }
+
+  function qaAnswerHtml(q, lead) {
+    const idx = q._i + 1;
+    const opts = q.options.map((opt, i) => {
+      const ok = i === q.correct;
+      return '<li class="qa-opt' + (ok ? ' is-correct' : '') + '">' +
+        '<span class="qa-opt-k" aria-hidden="true">' + LETTERS[i] + '</span>' +
+        '<span class="qa-opt-t">' + esc(opt) + '</span>' +
+        (ok ? '<span class="qa-opt-ok" role="img" aria-label="Đáp án đúng">' + IC.check + '</span>' : '') +
+      '</li>';
+    }).join('');
+    const meta = [q.part, 'Câu ' + q.num, 'Chương ' + q.chapter].filter(Boolean).join(' · ');
+    return '<div class="qa-ans">' +
+      (lead ? '<p class="qa-ans-lead">' + esc(lead) + '</p>' : '') +
+      '<div class="qa-ans-top">' +
+        '<span class="qa-ans-num">Câu ' + idx + '</span>' +
+        '<span class="qa-ans-src">' + esc(meta) + '</span>' +
+      '</div>' +
+      '<p class="qa-ans-stem">' + esc(q.stem) + '</p>' +
+      '<ul class="qa-opts" aria-label="Các phương án">' + opts + '</ul>' +
+      '<div class="qa-ans-key"><span>Đáp án đúng</span><strong>Phương án ' + LETTERS[q.correct] + ' — ' + esc(q.options[q.correct]) + '</strong></div>' +
+      '<div class="qa-ans-explain"><b>Giải thích</b><p>' + esc(q.explain) + '</p></div>' +
+      '<p class="qa-ans-more">Gõ số câu khác (1–' + TOTAL + ') để hỏi tiếp.</p>' +
+    '</div>';
+  }
+
+  function qaBotHtml(inner, extraClass) {
+    const el = document.createElement('div');
+    el.className = 'qa-msg qa-msg--bot' + (extraClass ? ' ' + extraClass : '');
+    el.innerHTML = '<span class="qa-avatar" aria-hidden="true">' + QA_ICON_BOT + '</span><div class="qa-bubble">' + inner + '</div>';
+    qaLog.appendChild(el);
+    return el;
+  }
+
+  function qaScrollBottom() {
+    if (qaLog) qaLog.scrollTop = qaLog.scrollHeight;
+  }
+
+  function qaScrollToMessage(el) {
+    if (!el || !qaLog) return;
+    const go = () => {
+      qaLog.scrollTop = Math.max(0, el.offsetTop - 6);
+    };
+    go();
+    window.requestAnimationFrame(go);
+  }
+
+  function qaUpdateSend() {
+    if (qaSend && qaInput) qaSend.disabled = !qaInput.value.trim();
+  }
+
+  function qaRespond(raw) {
+    const num = qaParseNumber(raw);
+    if (num !== null) {
+      if (num < 1 || num > TOTAL) {
+        const msg = num < 1
+          ? 'Số câu phải từ 1 đến ' + TOTAL + '. Bạn gửi lại số câu nhé.'
+          : 'Câu ' + num + ' nằm ngoài danh sách — bộ đề có ' + TOTAL + ' câu, đánh số từ 1 đến ' + TOTAL + '. Bạn gửi lại số câu khác nhé.';
+        qaBotHtml('<p>' + esc(msg) + '</p>');
+        qaScrollBottom();
+        return;
+      }
+      const q = DATA[num - 1];
+      if (!q) {
+        qaBotHtml('<p>Không tìm thấy câu ' + num + ' trong dữ liệu. Bạn thử lại số khác nhé.</p>');
+        qaScrollBottom();
+        return;
+      }
+      const el = qaBotHtml(qaAnswerHtml(q, null), 'qa-msg--answer');
+      qaScrollToMessage(el);
+      return;
+    }
+
+    const n = qaNorm(raw);
+    if (qaIsGreeting(n)) {
+      qaBotHtml(qaGreetingHtml());
+      qaScrollBottom();
+      return;
+    }
+    if (qaIsHelp(n)) {
+      qaBotHtml('<p>Bạn chỉ cần gửi <b>số câu</b> từ 1 đến ' + TOTAL + ' (ví dụ: <b>500</b>) hoặc dán nguyên câu hỏi/từ khóa cần tìm. Mình sẽ trả lời câu hỏi, 4 phương án, đáp án đúng và phần giải thích có sẵn. Mỗi lần một câu nhé!</p>');
+      qaScrollBottom();
+      return;
+    }
+
+    const found = qaSearch(raw);
+    if (!found.results.length || found.results[0].score < 10) {
+      qaBotHtml('<p>Xin lỗi, mình chưa tìm thấy câu hỏi phù hợp trong ' + TOTAL + ' câu. Bạn hãy gửi <b>số câu</b> (từ 1 đến ' + TOTAL + '), ví dụ: <b>500</b>, hoặc dán nguyên câu hỏi để mình tìm nhé.</p>');
+      qaScrollBottom();
+      return;
+    }
+    const top = found.results[0];
+    const alts = [];
+    for (let i = 1; i < found.results.length && alts.length < 2; i++) {
+      if (found.results[i].score >= Math.max(10, top.score * 0.55)) alts.push(found.results[i].q._i + 1);
+    }
+    const lead = top.score >= 60 ? 'Mình tìm thấy câu khớp với nội dung bạn gửi:' : 'Mình tìm thấy câu gần nhất với nội dung bạn gửi:';
+    let html = qaAnswerHtml(top.q, lead);
+    if (alts.length) html += qaChipsHtml(alts, 'Câu khác liên quan:');
+    const el = qaBotHtml(html, 'qa-msg--answer');
+    qaScrollToMessage(el);
+  }
+
+  function qaSendMessage(raw, focusInput) {
+    if (!qaLog) return;
+    const text = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
+    if (!text) return;
+    const userEl = document.createElement('div');
+    userEl.className = 'qa-msg qa-msg--user';
+    userEl.innerHTML = '<div class="qa-bubble">' + esc(text) + '</div>';
+    qaLog.appendChild(userEl);
+    qaLog.scrollTop = qaLog.scrollHeight;
+    if (qaInput) { qaInput.value = ''; qaUpdateSend(); }
+    qaRespond(text);
+    if (focusInput && qaInput) {
+      try { qaInput.focus({ preventScroll: true }); } catch (e) { /* bỏ qua */ }
+    }
+  }
+
+  function openQa() {
+    if (!qaPanel) return;
+    qaPanel.hidden = false;
+    qaWidget.classList.add('is-open');
+    qaFab.setAttribute('aria-expanded', 'true');
+    qaFab.setAttribute('aria-label', 'Đóng khung hỏi bài');
+    window.clearTimeout(qaOpenTimer);
+    qaOpenTimer = window.setTimeout(() => {
+      try { qaInput.focus({ preventScroll: true }); } catch (e) { /* bỏ qua */ }
+    }, 70);
+    if (!qaEverOpened) {
+      qaEverOpened = true;
+      window.requestAnimationFrame(qaScrollBottom);
+    }
+  }
+
+  function closeQa(focusFab) {
+    if (!qaPanel || qaPanel.hidden) return;
+    window.clearTimeout(qaOpenTimer);
+    qaPanel.hidden = true;
+    qaWidget.classList.remove('is-open');
+    qaFab.setAttribute('aria-expanded', 'false');
+    qaFab.setAttribute('aria-label', 'Mở khung hỏi bài');
+    if (focusFab) {
+      try { qaFab.focus({ preventScroll: true }); } catch (e) { /* bỏ qua */ }
+    }
+  }
+
+  function toggleQa() {
+    if (!qaPanel) return;
+    if (qaPanel.hidden) openQa(); else closeQa(false);
+  }
+
+  function initQa() {
+    qaWidget = $('#qaWidget');
+    qaPanel = $('#qaPanel');
+    qaFab = $('#qaFab');
+    qaLog = $('#qaLog');
+    qaInput = $('#qaInput');
+    qaSend = $('#qaSend');
+    if (!qaWidget || !qaPanel || !qaFab || !qaLog || !qaInput || !qaSend) return;
+    qaBotHtml(qaGreetingHtml(), 'qa-msg--greet');
+    qaUpdateSend();
+  }
+
+  /* ------------------------------------------------------------------------
      Sự kiện
      ------------------------------------------------------------------------ */
   let scrollRaf = 0;
@@ -1779,11 +2068,22 @@
       case 'rev-jump': onRevJump(el); break;
       case 'rev-filter': onRevFilterBtn(el); break;
       case 'rev-toggle-all': onRevToggleAll(el); break;
+      case 'qa-toggle': toggleQa(); break;
+      case 'qa-close': closeQa(true); break;
+      case 'qa-ask':
+        if (el.dataset.q) qaSendMessage('Câu ' + el.dataset.q, false);
+        break;
       default: break;
     }
   }
 
   function onSubmit(ev) {
+    const qaForm = ev.target && ev.target.closest ? ev.target.closest('form[data-form="qa"]') : null;
+    if (qaForm) {
+      ev.preventDefault();
+      qaSendMessage(qaInput ? qaInput.value : '', true);
+      return;
+    }
     const form = ev.target && ev.target.closest ? ev.target.closest('form[data-form="save-profile"]') : null;
     if (!form) return;
     ev.preventDefault();
@@ -1798,6 +2098,7 @@
       searchTimer = window.setTimeout(applyStudyFilter, 120);
       return;
     }
+    if (ev.target && ev.target.id === 'qaInput') { qaUpdateSend(); return; }
     const inp = ev.target && ev.target.closest ? ev.target.closest('.field input') : null;
     if (!inp) return;
     const field = inp.closest('.field');
@@ -1806,9 +2107,16 @@
   }
 
   function onKeydown(ev) {
-    if (state.view !== 'exam' || !state.exam) return;
     const dlg = $('#modal');
-    if (dlg && dlg.open) return;
+    const modalOpen = !!(dlg && dlg.open);
+    if (ev.key === 'Escape' && qaPanel && !qaPanel.hidden && !modalOpen) {
+      ev.preventDefault();
+      closeQa(true);
+      return;
+    }
+    if (state.view !== 'exam' || !state.exam) return;
+    if (modalOpen) return;
+    if (ev.target && ev.target.closest && ev.target.closest('#qaWidget')) return;
     const tag = ev.target && ev.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (ev.key === 'ArrowLeft') { ev.preventDefault(); onExamMove(-1); }
@@ -1838,6 +2146,7 @@
       return;
     }
     cacheDom();
+    initQa();
     buildToc();
     renderProfileUi();
     renderStudyTools();

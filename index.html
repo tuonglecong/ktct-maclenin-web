@@ -7,7 +7,7 @@
   <meta name="description" content="Học và thi thử 560 câu trắc nghiệm Kinh tế chính trị Mác – Lênin: đáp án, giải thích, thi thử 40 câu trong 60 phút theo chương hoặc ngẫu nhiên.">
   <title>Ôn thi Kinh tế chính trị Mác – Lênin · 560 câu trắc nghiệm</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f7efe5'/%3E%3Crect x='2' y='2' width='60' height='60' rx='12' fill='none' stroke='%23c9a986' stroke-width='2'/%3E%3Cpath d='M17 19c5-2.5 10-2.5 15 0 5-2.5 10-2.5 15 0v26c-5-2.5-10-2.5-15 0-5-2.5-10-2.5-15 0V19z' fill='none' stroke='%238c5a2b' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M32 19v26' stroke='%238c5a2b' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=20261230-3">
+  <link rel="stylesheet" href="styles.css?v=20261231-1">
 </head>
 <body>
   <a class="skip-link" href="#chuong-1">Bỏ qua mục lục, vào học</a>
@@ -103,10 +103,42 @@
   <button type="button" class="reset-btn reset-fab" id="resetFab" data-act="reset-open" aria-label="Đặt lại tiến độ theo chương" title="Đặt lại tiến độ từng chương">
     <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/></svg>
   </button>
+  <div class="qa-widget" id="qaWidget">
+    <section class="qa-panel" id="qaPanel" hidden role="dialog" aria-modal="false" aria-labelledby="qaTitle">
+      <header class="qa-head">
+        <span class="qa-head-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/><path d="M8 9h8M8 13h5"/></svg>
+        </span>
+        <div class="qa-head-txt">
+          <strong id="qaTitle">Hỏi bài</strong>
+          <span><i class="qa-dot" aria-hidden="true"></i>Trợ lý học tập · 560 câu</span>
+        </div>
+        <button type="button" class="qa-close" id="qaClose" data-act="qa-close" aria-label="Đóng khung hỏi bài" title="Đóng">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </header>
+      <div class="qa-log" id="qaLog" role="log" aria-live="polite" aria-relevant="additions"></div>
+      <form class="qa-form" id="qaForm" data-form="qa" autocomplete="off" novalidate>
+        <label class="qa-sr" for="qaInput">Nhập số câu hoặc câu hỏi cần giải thích</label>
+        <input class="qa-input" id="qaInput" name="qa" type="text" inputmode="text" enterkeyhint="send" maxlength="300" placeholder="Nhập số câu, ví dụ: 500..." autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="submit" class="qa-send" id="qaSend" aria-label="Gửi câu hỏi" title="Gửi" disabled>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+        </button>
+      </form>
+      <p class="qa-foot">Trả lời ngoại tuyến từ dữ liệu 560 câu · không cần mạng</p>
+    </section>
+    <button type="button" class="qa-fab" id="qaFab" data-act="qa-toggle" aria-expanded="false" aria-controls="qaPanel" aria-label="Mở khung hỏi bài" title="Hỏi bài — giải thích 560 câu">
+      <span class="qa-fab-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/><path d="M9.2 9.3a2.1 2.1 0 1 1 3 1.9c-.8.4-1.2.9-1.2 1.8"/><path d="M11 15.6h.01"/></svg>
+      </span>
+      <span class="qa-fab-label">Hỏi bài</span>
+    </button>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <dialog class="dialog" id="modal" aria-labelledby="modalTitle"></dialog>
 
-  <script src="data.js?v=20261230-3"></script>
-  <script src="app.js?v=20261230-3"></script>
+  <script src="data.js?v=20261231-1"></script>
+  <script src="app.js?v=20261231-1"></script>
 </body>
 </html>
