@@ -1196,6 +1196,7 @@
         '<p class="rev-stem">' + esc(q.stem) + '</p>' +
         '<div class="rev-opts">' + opts + '</div>' +
         '<div class="rev-explain"><b>Giải thích</b><p>' + esc(q.explain) + '</p></div>' +
+        qaSymbolsHtml(q, 'rev-symbols') +
       '</div>' +
     '</details>';
   }
@@ -1776,6 +1777,91 @@
     return '<p>' + esc(QA_GREETING) + '</p>' + qaChipsHtml([1, 100, 500]);
   }
 
+  // Các ký hiệu viết tắt xuất hiện trong câu (t, c, v, m, ...): giải nghĩa ngay dưới phần giải thích.
+  function qaSymbols(q) {
+    const text = (q.stem + ' ' + q.options[q.correct] + ' ' + q.explain)
+      .replace(/C\s*\.\s*Mác/g, 'Mác')
+      .replace(/V\s*\.\s*I\s*\.?\s*Lênin/g, 'Lênin')
+      .replace(/P\s*\.\s*Samuelson/g, 'Samuelson')
+      .replace(/(^|[^A-Za-zÀ-ỹ])A\s*,\s*B\s*,\s*C(?![A-Za-zÀ-ỹ])/g, '$1 ');
+    const yes = re => re.test(text);
+    const c = yes(/(^|[^A-Za-zÀ-ỹ])c(?![A-Za-zÀ-ỹ0-9'’′])/);
+    const C = yes(/(^|[^A-Za-zÀ-ỹ])C(?![A-Za-zÀ-ỹ'’′])/);
+    const v = yes(/(^|[^A-Za-zÀ-ỹ])v(?![A-Za-zÀ-ỹ0-9'’′])/);
+    const V = yes(/(^|[^A-Za-zÀ-ỹ])V(?![A-Za-zÀ-ỹ'’′])/);
+    const cv = yes(/(^|[^A-Za-zÀ-ỹ])c\s*\/\s*v(?![A-Za-zÀ-ỹ])/);
+    const Cv = yes(/(^|[^A-Za-zÀ-ỹ])C\s*\/\s*V(?![A-Za-zÀ-ỹ])/);
+    const m = yes(/(^|[^A-Za-zÀ-ỹ])m(?![A-Za-zÀ-ỹ0-9'’′])/);
+    const mp = yes(/(^|[^A-Za-zÀ-ỹ])m['’′]/);
+    const M = yes(/(^|[^A-Za-zÀ-ỹ])M(?![A-Za-zÀ-ỹ0-9'’′])/);
+    const tl = yes(/(^|[^A-Za-zÀ-ỹ])t(?![A-Za-zÀ-ỹ0-9'’′])/);
+    const tp = yes(/(^|[^A-Za-zÀ-ỹ])t['’′]/);
+    const H = yes(/(^|[^A-Za-zÀ-ỹ])H(?![A-Za-zÀ-ỹ0-9'’′])/);
+    const T = yes(/(^|[^A-Za-zÀ-ỹ])T(?![A-Za-zÀ-ỹ0-9'’′])/);
+    const Tp = yes(/(^|[^A-Za-zÀ-ỹ])T['’′]/);
+    const k = yes(/(^|[^A-Za-zÀ-ỹ])k(?![A-Za-zÀ-ỹ0-9'’′])/);
+    const K = yes(/(^|[^A-Za-zÀ-ỹ])K(?![A-Za-zÀ-ỹ0-9'’′])/);
+    const p = yes(/(^|[^A-Za-zÀ-ỹ])p(?![A-Za-zÀ-ỹ0-9'’′\u0304\u0305])/);
+    const P = yes(/(^|[^A-Za-zÀ-ỹ])P(?![A-Za-zÀ-ỹ'’′\u0304\u0305])/);
+    const pp = yes(/(^|[^A-Za-zÀ-ỹ])p['’′]/);
+    const Pp = yes(/(^|[^A-Za-zÀ-ỹ])P['’′]/);
+    const hasBar = /[pP][\u0304\u0305](?!\s*['’′])/.test(text);
+    const hasBarP = /[pP][\u0304\u0305]\s*['’′]/.test(text);
+    const z = yes(/(^|[^A-Za-zÀ-ỹ])z(?![A-Za-zÀ-ỹ0-9'’′])/);
+    const zp = yes(/(^|[^A-Za-zÀ-ỹ])z['’′]/i);
+    const G = yes(/(^|[^A-Za-zÀ-ỹ])G(?![A-Za-zÀ-ỹ'’′])/);
+    const GCSX = yes(/(^|[^A-Za-zÀ-ỹ])GCSX(?![A-Za-zÀ-ỹ])/);
+    const TBCV = yes(/(^|[^A-Za-zÀ-ỹ])TBCV(?![A-Za-zÀ-ỹ])/);
+    const hasTySuatBQ = /tỷ suất lợi nhuận bình quân/.test(text);
+    const pDef = /lợi nhuận bình quân/.test(text.replace(/tỷ suất lợi nhuận bình quân/g, '')) ? 'lợi nhuận bình quân' : 'lợi nhuận';
+    const ppDef = hasTySuatBQ ? 'tỷ suất lợi nhuận bình quân' : 'tỷ suất lợi nhuận';
+    const out = [];
+    const add = (k, def) => out.push({ k: k, v: def });
+    if (c) add('c', 'tư bản bất biến');
+    if (C) add('C', /C là giá trị cũ/.test(text) ? 'giá trị cũ chuyển từ tư liệu sản xuất' : 'tổng tư bản bất biến');
+    if (v) add('v', 'tư bản khả biến');
+    if (V) add('V', 'tổng tư bản khả biến');
+    if (cv || Cv) add(Cv ? 'C/V' : 'c/v', 'cấu tạo hữu cơ của tư bản');
+    if (m) add('m', 'giá trị thặng dư');
+    if (mp) add("m'", 'tỷ suất giá trị thặng dư');
+    if (M) add('M', 'khối lượng (tổng) giá trị thặng dư');
+    if (tl) add('t', 'thời gian lao động tất yếu');
+    if (tp) add("t'", 'thời gian lao động thặng dư');
+    if (H) add('H', 'hàng hoá');
+    if (T) add('T', 'tiền');
+    if (Tp) add("T'", 'tiền tăng thêm (lớn hơn T)');
+    if (k) add('k', 'chi phí sản xuất tư bản chủ nghĩa');
+    if (K) add('K', 'tư bản ứng trước (chi phí sản xuất)');
+    if (hasBar) add('p\u0305', 'lợi nhuận bình quân');
+    if (hasBarP) add("p\u0305'", 'tỷ suất lợi nhuận bình quân');
+    if (!hasBar && !hasBarP) {
+      if (p) add('p', pDef);
+      else if (P) add('P', 'lợi nhuận');
+      if (pp) add("p'", ppDef);
+      else if (Pp) add("P'", ppDef);
+    }
+    if (z) add('z', 'lợi tức');
+    if (zp) add("z'", 'tỷ suất lợi tức');
+    if (G) add('G', 'tổng giá trị hàng hoá');
+    if (GCSX) add('GCSX', 'giá cả sản xuất');
+    if (TBCV) add('TBCV', 'tư bản cho vay');
+    return out;
+  }
+
+  function qaSymbolsHtml(q, cls) {
+    const list = qaSymbols(q);
+    if (!list.length) return '';
+    return '<div class="' + cls + '"><b>Ký hiệu</b><ul>' +
+      list.map(x => {
+        let kHtml = esc(x.k);
+        if (/[\u0304\u0305]/.test(x.k)) {
+          kHtml = '<span class="sym-bar">p</span>' + (/['’′]/.test(x.k) ? "'" : '');
+        }
+        return '<li><code>' + kHtml + ' =</code><span>' + esc(x.v) + '</span></li>';
+      }).join('') +
+      '</ul></div>';
+  }
+
   function qaAnswerHtml(q, lead) {
     const idx = q._i + 1;
     const opts = q.options.map((opt, i) => {
@@ -1797,6 +1883,7 @@
       '<ul class="qa-opts" aria-label="Các phương án">' + opts + '</ul>' +
       '<div class="qa-ans-key"><span>Đáp án đúng</span><strong>Phương án ' + LETTERS[q.correct] + ' — ' + esc(q.options[q.correct]) + '</strong></div>' +
       '<div class="qa-ans-explain"><b>Giải thích</b><p>' + esc(q.explain) + '</p></div>' +
+      qaSymbolsHtml(q, 'qa-ans-symbols') +
       '<p class="qa-ans-more">Gõ số câu khác (1–' + TOTAL + ') để hỏi tiếp.</p>' +
     '</div>';
   }

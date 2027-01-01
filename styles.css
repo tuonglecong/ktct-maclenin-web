@@ -2017,6 +2017,52 @@ details.rev-item[open] .rev-chev { transform: rotate(180deg); }
   color: var(--accent-deep);
 }
 .qa-ans-explain p { margin: 0; overflow-wrap: anywhere; }
+.qa-ans-symbols,
+.rev-symbols {
+  margin-top: 6px;
+  padding: 7px 9px 8px;
+  border: 1px solid rgba(140, 90, 43, 0.18);
+  border-radius: 8px;
+  background: #fffdf9;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.qa-ans-symbols > b,
+.rev-symbols > b {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-deep);
+}
+.qa-ans-symbols ul,
+.rev-symbols ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.qa-ans-symbols li,
+.rev-symbols li { display: flex; align-items: baseline; gap: 6px; }
+.qa-ans-symbols code,
+.rev-symbols code {
+  flex: 0 0 auto;
+  min-width: 42px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.qa-ans-symbols li > span,
+.rev-symbols li > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.qa-ans-symbols .sym-bar,
+.rev-symbols .sym-bar { text-decoration: overline; text-decoration-thickness: 1.5px; }
 .qa-ans-more { margin: 8px 0 0; font-size: 11px; line-height: 1.4; color: var(--ink-4); }
 
 .qa-form {
